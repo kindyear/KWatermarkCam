@@ -16,7 +16,7 @@
     <string name="save_copy">保存副本</string>
     <string name="edit_preview">编辑效果预览</string>
     <string name="edit_copy_hint">编辑保存为新照片，原图保持不变。裁剪以照片中心为基准。</string>
-    <string name="rotate_photo">向右旋转 90 度</string>
+    <string name="rotate_photo">向左旋转 90 度</string>
     <string name="flip_photo">水平翻转</string>
     <string name="monochrome_photo">黑白滤镜</string>
     <string name="edit_reset">重置</string>

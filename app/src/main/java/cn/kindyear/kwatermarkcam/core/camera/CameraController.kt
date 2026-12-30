@@ -39,17 +39,22 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
     }
     private val mutable = MutableStateFlow(State())
     val state = mutable.asStateFlow()
+    private val exposures = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val shutterEvents: kotlinx.coroutines.flow.SharedFlow<Unit> = exposures
     private var provider: ProcessCameraProvider? = null
     private var catalog: CameraCatalog? = null
     private val failedLenses = mutableSetOf<String>()
     private val requested = MutableStateFlow<String?>(null)
     val requestedLens = requested.asStateFlow()
+    fun resetLens() { requested.value=null }
     fun selectLens(id: String) { if (id !in failedLenses) requested.value = id }
     private var camera: Camera? = null
     private var capture: ImageCapture? = null
     private var preview: Preview? = null
     private var view: PreviewView? = null
     private var generation = 0
+    internal val bindingGeneration get() = generation
+    internal val streaming get() = view?.previewStreamState?.value == PreviewView.StreamState.STREAMING
     private var zoomObserver: Observer<ZoomState>? = null
     private var cameraObserver: Observer<CameraState>? = null
     private var lifecycleObserver: LifecycleEventObserver? = null
@@ -57,8 +62,34 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
     private var rotationListener: OrientationEventListener? = null
     private val executor = ContextCompat.getMainExecutor(context)
 
+    private data class Session(val front: Boolean, val lens: String?, val aspect: Rational, val rotation: Int)
+    private var session: Session? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val release = Runnable { if (view == null) unbind() }
+
+    /** Keep short foreground navigation warm without retaining a detached view. */
+    fun detach(source: PreviewView) {
+        if (view !== source) return
+        view = null
+        if (preview == null || lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true) {
+            unbind()
+            return
+        }
+        preview?.setSurfaceProvider(null)
+        main.postDelayed(release, 45_000L)
+    }
+
     /** Bind only when the lifecycle, preview geometry, lens, or aspect changes. Call on main. */
     fun bind(owner: LifecycleOwner, previewView: PreviewView, front: Boolean, flash: String, requestedId: String? = requested.value) {
+        val rotation = previewView.display?.rotation ?: Surface.ROTATION_0
+        val key = Session(front, requestedId, Rational(previewView.width.coerceAtLeast(1), previewView.height.coerceAtLeast(1)), rotation)
+        if (session == key && lifecycleOwner === owner && !mutable.value.error && preview != null) {
+            main.removeCallbacks(release)
+            view = previewView
+            preview?.setSurfaceProvider(previewView.surfaceProvider)
+            setFlash(flash)
+            return
+        }
         unbind()
         view = previewView
         val current = generation
@@ -71,7 +102,7 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
                 val detected = catalog ?: CameraCatalog(p).also { catalog = it }
                 val preferred = requireNotNull(detected.select(front, requestedId?.takeUnless { it in failedLenses })) { "No selectable camera" }
                 val primary = requireNotNull(detected.select(front, null))
-                val rotation = previewView.display?.rotation ?: Surface.ROTATION_0
+
                 val pixelBudget = (Runtime.getRuntime().maxMemory() * .30 / 4).toLong()
                 fun createOutput(conservative: Boolean): ImageCapture {
                     val strategy = if (conservative) ResolutionStrategy(Size(1920, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER) else ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY
@@ -101,7 +132,7 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
                     output = createOutput(true)
                     bind(primary)
                 }
-                camera = bound; capture = output; preview = live
+                camera = bound; capture = output; preview = live; session = key
                 output.flashMode = if (bound.cameraInfo.hasFlashUnit()) flashValue(flash) else ImageCapture.FLASH_MODE_OFF
                 mutable.value = State(hasFlash = bound.cameraInfo.hasFlashUnit(), canSwitch = detected.entries.any { it.lens.front } && detected.entries.any { !it.lens.front }, front = selected.lens.front,
                     lenses = detected.entries.map { it.lens }, activeLensId = selected.lens.id, unavailableLensIds = failedLenses.toSet(), intrinsicZoom = selected.lens.intrinsicZoom)
@@ -122,6 +153,10 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
                     }
                 }
                 lifecycleObserver = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_DESTROY || (event == Lifecycle.Event.ON_STOP && view == null)) {
+                        unbind()
+                        return@LifecycleEventObserver
+                    }
                     if (event == Lifecycle.Event.ON_RESUME) rotationListener?.enable()
                     if (event == Lifecycle.Event.ON_PAUSE) rotationListener?.disable()
                     // LiveData observers are inactive after STOP and cannot report the closed state.
@@ -165,6 +200,9 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
         val metadata = ImageCapture.Metadata().apply { isReversedHorizontal = mutable.value.front }
         val options = ImageCapture.OutputFileOptions.Builder(file).setMetadata(metadata).build()
         imageCapture.takePicture(options, executor, object : ImageCapture.OnImageSavedCallback {
+            override fun onCaptureStarted() {
+                if (continuation.isActive) exposures.tryEmit(Unit)
+            }
             override fun onImageSaved(result: ImageCapture.OutputFileResults) {
                 if (continuation.isActive) continuation.resume(file) else file.delete()
             }
@@ -175,6 +213,8 @@ class CameraController @Inject constructor(@param:ApplicationContext private val
         })
     }
     fun unbind() {
+        main.removeCallbacks(release)
+        session = null
         generation++
         zoomObserver?.let { camera?.cameraInfo?.zoomState?.removeObserver(it) }
         cameraObserver?.let { camera?.cameraInfo?.cameraState?.removeObserver(it) }

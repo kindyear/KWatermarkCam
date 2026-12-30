@@ -40,7 +40,7 @@ enum class LocationStatus { DISABLED, PERMISSION_REQUIRED, SERVICES_OFF, ACQUIRI
 data class LocationSnapshot(
     val status: LocationStatus = LocationStatus.DISABLED,
     val latitude: Double? = null, val longitude: Double? = null,
-    val address: String? = null, val measuredAt: Long? = null, val accuracy: Float? = null,
+    val address: String? = null, val measuredAt: Long? = null, val accuracy: Float? = null, val mocked: Boolean = false,
 ) {
     fun coordinates(): String? = latitude?.let { lat -> longitude?.let { lon -> String.format(Locale.ROOT, "%.5f, %.5f", lat, lon) } }
 }

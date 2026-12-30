@@ -1,4 +1,5 @@
 <resources>
-    <color name="splash_background">#101B20</color>
+    <color name="splash_background">#111111</color>
+    <color name="splash_logo">#FFFFFF</color>
     <bool name="splash_light_bars">false</bool>
 </resources>

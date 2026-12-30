@@ -22,23 +22,31 @@ class MainActivity : ComponentActivity() {
         val startedAt = SystemClock.uptimeMillis()
         var startupDataLoading = true
         super.onCreate(savedInstanceState)
-        // Wait only for initial settings/presets, never camera permission or hardware.
-        // A bounded handoff leaves the existing loading/error UI available if storage stalls.
+        val warmCamera = checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        var startupCamera: cn.kindyear.kwatermarkcam.core.camera.CameraController? = null
+        // Overlap camera opening with the launch screen, without delaying permission prompts.
         splashScreen.setKeepOnScreenCondition {
-            startupDataLoading && SystemClock.uptimeMillis() - startedAt < STARTUP_HANDOFF_LIMIT_MS
+            val elapsed = SystemClock.uptimeMillis() - startedAt
+            val camera = startupCamera?.state?.value
+            (startupDataLoading && elapsed < STARTUP_HANDOFF_LIMIT_MS) ||
+                (warmCamera && elapsed < 900L && camera?.ready != true && camera?.error != true)
         }
         splashScreen.setOnExitAnimationListener { screen ->
             if (!ValueAnimator.areAnimatorsEnabled()) screen.remove()
             else screen.view.animate().alpha(0f).setDuration(180L).withEndAction { screen.remove() }.start()
         }
+        if (warmCamera) {
+            // Prime CameraX in parallel with settings and first layout.
+            androidx.camera.lifecycle.ProcessCameraProvider.getInstance(applicationContext)
+        }
         enableEdgeToEdge()
         setContent {
             val model: CameraViewModel = viewModel()
             val state = model.ui.collectAsStateWithLifecycle().value
-            SideEffect { startupDataLoading = state.loading }
+            SideEffect { startupDataLoading = state.loading; startupCamera = model.camera }
             val settings = state.settings
-            WatermarkTheme(settings.theme, settings.dynamicColor) {
-                cn.kindyear.kwatermarkcam.core.permissions.InitialPermissions(model) { AppNavigation(model) }
+            WatermarkTheme(settings.theme, settings.dynamicColor, settings.accent) {
+                cn.kindyear.kwatermarkcam.feature.permissions.InitialPermissions(model) { AppNavigation(model) }
             }
         }
     }

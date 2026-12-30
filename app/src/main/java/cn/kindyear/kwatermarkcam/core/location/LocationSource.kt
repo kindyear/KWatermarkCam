@@ -38,7 +38,7 @@ class LocationSource @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /** Stale locations remain explicitly labelled CACHED, never as a fresh success. */
-    fun observe(resolveAddress: Boolean = true): Flow<LocationSnapshot> = flow {
+    fun observe(resolveAddress: Boolean = true, highAccuracy: Boolean = false): Flow<LocationSnapshot> = flow {
         if (!hasPermission()) { emit(LocationSnapshot(LocationStatus.PERMISSION_REQUIRED)); return@flow }
         if (!manager.isLocationEnabled) { emit(LocationSnapshot(LocationStatus.SERVICES_OFF)); return@flow }
         emit(LocationSnapshot(LocationStatus.ACQUIRING))
@@ -48,13 +48,13 @@ class LocationSource @Inject constructor(
             val output = MutableSharedFlow<LocationSnapshot>(extraBufferCapacity = 8)
             val timeout = launch { delay(20_000); output.emit(stored?.copy(status = LocationStatus.CACHED) ?: LocationSnapshot(LocationStatus.TIMEOUT)) }
             val updater = launch {
-                rawLocations().collectLatest { location ->
+                rawLocations(highAccuracy).collectLatest { location ->
                     val age = System.currentTimeMillis() - location.time
                     if (age !in 0..cachedMaxAge || !location.hasAccuracy()) return@collectLatest
                     val fresh = age < 120_000 && location.accuracy <= 150f
                     if (fresh) timeout.cancel()
                     var snapshot = LocationSnapshot(if (fresh) LocationStatus.SUCCESS else LocationStatus.CACHED,
-                        location.latitude, location.longitude, measuredAt = location.time, accuracy = location.accuracy)
+                        location.latitude, location.longitude, measuredAt = location.time, accuracy = location.accuracy, mocked = if (android.os.Build.VERSION.SDK_INT >= 31) location.isMock else location.isFromMockProvider)
                     output.emit(snapshot)
                     if (!resolveAddress) {
                         writeCache(snapshot)
@@ -77,7 +77,7 @@ class LocationSource @Inject constructor(
     }
 
     @Suppress("MissingPermission")
-    private fun rawLocations(): Flow<Location> = callbackFlow {
+    private fun rawLocations(highAccuracy: Boolean): Flow<Location> = callbackFlow {
         if (!hasPermission()) { close(SecurityException("Location permission missing")); return@callbackFlow }
         val hasGms = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
         if (hasGms) {
@@ -89,8 +89,8 @@ class LocationSource @Inject constructor(
             }
             fused.lastLocation.addOnSuccessListener { it?.let { location -> trySend(location) } }
                 .addOnFailureListener { Log.w("LocationSource", "Last location unavailable", it) }
-            val request = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 60_000)
-                .setMinUpdateIntervalMillis(30_000).setMinUpdateDistanceMeters(20f).build()
+            val request = LocationRequest.Builder(if (highAccuracy) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY, if (highAccuracy) 5000 else 60_000)
+                .setMinUpdateIntervalMillis(if (highAccuracy) 2000 else 30_000).setMinUpdateDistanceMeters(if (highAccuracy) 0f else 20f).build()
             fused.requestLocationUpdates(request, callback, Looper.getMainLooper()).addOnFailureListener { close(it) }
             awaitClose { fused.removeLocationUpdates(callback).addOnFailureListener { Log.w("LocationSource", "Could not remove listener", it) } }
         } else {
@@ -105,7 +105,7 @@ class LocationSource @Inject constructor(
             try {
                 providers.forEach { provider ->
                     manager.getLastKnownLocation(provider)?.let { trySend(it) }
-                    manager.requestLocationUpdates(provider, 60_000, 20f, listener, Looper.getMainLooper())
+                    manager.requestLocationUpdates(provider, if (highAccuracy) 5000 else 60_000, if (highAccuracy) 0f else 20f, listener, Looper.getMainLooper())
                 }
                 awaitClose { }
             } finally {
@@ -121,11 +121,11 @@ class LocationSource @Inject constructor(
         if (System.currentTimeMillis() - time !in 0..cachedMaxAge) return null
         val lat = p[doublePreferencesKey("lat")] ?: return null
         val lon = p[doublePreferencesKey("lon")] ?: return null
-        return LocationSnapshot(LocationStatus.CACHED, lat, lon, p[stringPreferencesKey("address")], time, p[floatPreferencesKey("accuracy")])
+        return LocationSnapshot(LocationStatus.CACHED, lat, lon, p[stringPreferencesKey("address")], time, p[floatPreferencesKey("accuracy")], p[booleanPreferencesKey("mocked")] ?: false)
     }
     private suspend fun writeCache(s: LocationSnapshot) { cache.edit { p ->
         p[doublePreferencesKey("lat")] = requireNotNull(s.latitude); p[doublePreferencesKey("lon")] = requireNotNull(s.longitude)
-        p[longPreferencesKey("time")] = requireNotNull(s.measuredAt); p[floatPreferencesKey("accuracy")] = s.accuracy ?: 0f
+        p[longPreferencesKey("time")] = requireNotNull(s.measuredAt); p[floatPreferencesKey("accuracy")] = s.accuracy ?: 0f; p[booleanPreferencesKey("mocked")] = s.mocked
         if (s.address == null) p.remove(stringPreferencesKey("address")) else p[stringPreferencesKey("address")] = s.address
     } }
 }

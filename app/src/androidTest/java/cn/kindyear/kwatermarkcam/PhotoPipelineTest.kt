@@ -95,6 +95,18 @@ class PhotoPipelineTest {
         assertEquals(first.record.uri, retried.record.uri)
         assertFalse(pending.directory.exists())
     }
+    @Test fun missingEnterpriseMetadataDeniesLocalDeletion() = runBlocking {
+        val pending = repository.create(snapshot.copy(visible = false, templateId = "enterprise:test"))
+        val bitmap = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888)
+        pending.original.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        bitmap.recycle()
+        val photo = repository.save(pending).record
+        uris += Uri.parse(photo.uri)
+        assertFalse(repository.canDeleteLocal(photo))
+        assertTrue(runCatching { repository.deleteLocal(photo) }.isFailure)
+        assertTrue(repository.isReadable(photo.uri))
+        assertNotNull(db.photos().get(photo.id))
+    }
     @Test fun hiddenWatermarkLeavesImageUnmarked() {
         val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
         renderer.draw(Canvas(bitmap), 100, 100, snapshot.copy(visible = false))

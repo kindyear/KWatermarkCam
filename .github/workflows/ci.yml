@@ -22,6 +22,7 @@ jobs:
       - uses: ./.github/actions/android-environment
       - name: Validate version and release tooling
         run: |
+          python3 scripts/check_architecture.py
           python3 scripts/release.py validate
           python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Debug, tests and lint

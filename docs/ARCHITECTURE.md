@@ -97,3 +97,17 @@ InitialPermissions 只在初始数据加载完成、DataStore 首次介绍标记
 PhotoEdits 是非破坏性的旋转/翻转/居中裁剪/颜色配方。PhotoEditEngine 供低分辨率预览与原分辨率输出共用；输出最多分配来源和裁剪后两张 Bitmap，解码前评估双图内存预算。预览渲染在 Default，解码、压缩、EXIF 与写入在 IO。编辑在独立草稿中进行，退出脏草稿需确认。
 
 保存副本使用现有 CaptureState 并发锁与持久化日志；原图 URI 从不覆盖。副本已经含原水印像素，因此日志 visible=false、无新水印行，避免重复盖章。准备阶段失败保留原图；副本渲染完成后，发布或记录失败保留副本 JPEG/日志，重启或重试沿用同一 URI。尺寸、方向与可允许的拍摄 EXIF 被保留/修正，GPS 和私有设备信息仍排除。
+
+## 新功能维护路径
+
+|层|责任与约束|
+|---|---|
+|domain|保持 Kotlin 纯逻辑，不直接依赖 Android、Compose 或持久化|
+|core|平台能力、设计系统、照片落盘和企业协议，不反向导入 feature 或 navigation|
+|data|仓库及持久化适配，不调用界面|
+|feature|屏幕、状态和 ViewModel。权限引导在 feature/permissions，刷新信号在 core/permissions。事件交给仓库，避免在 Compose 做网络和磁盘写入|
+|navigation / di|应用装配、路由和依赖注入|
+
+企业队列使用 EnterpriseRepository 编排，UploadIndex 管 Room 和日志索引，UploadCopies 管文件生命周期，EnterpriseUploadWorker 管联网约束和调度，SyncHealth 管纯统计。详见 [企业服务契约](ENTERPRISE.md)。会话与配置、拍摄预览和相册仍为重点维护区，按业务修改逐步提取可单测逻辑。
+
+新功能先确定数据归属、失败行为和回退策略，再写协议与状态测试。评审需要覆盖取消、进程重启、拒绝授权、重复上传和身份切换。运行 python3 scripts/check_architecture.py、./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug，Room 变化提交导出 schema。静态门禁检查显式 import，不能代替运行时和完整依赖图审查。设备用例只用独立验证包与隔离后台。

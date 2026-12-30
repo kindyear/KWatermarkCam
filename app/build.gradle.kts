@@ -37,7 +37,9 @@ android {
     buildTypes {
         debug {
             if (providers.gradleProperty("debug.separateApp").orNull == "true") {
-                applicationIdSuffix = ".debug"
+                val debugSuffix = providers.gradleProperty("debug.applicationIdSuffix").orElse(".debug").get()
+                require(Regex("\\.[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)*").matches(debugSuffix)) { "Invalid debug application ID suffix" }
+                applicationIdSuffix = debugSuffix
                 versionNameSuffix = "-dev"
                 manifestPlaceholders["appLabel"] = "@string/debug_app_name"
             }
@@ -78,6 +80,8 @@ dependencies {
     implementation(libs.exif)
     implementation(libs.location)
     implementation(libs.coroutines.android)
+    implementation("androidx.work:work-runtime-ktx:2.10.2")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
     androidTestImplementation(libs.android.test)

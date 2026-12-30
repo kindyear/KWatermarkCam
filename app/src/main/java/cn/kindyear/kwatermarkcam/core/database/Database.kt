@@ -51,6 +51,7 @@ interface FolderDao {
 }
 @Dao
 interface PhotoDao {
+    @Query("SELECT * FROM photos WHERE id = :id") suspend fun get(id: String): PhotoRecordEntity?
     @Query("SELECT * FROM photos ORDER BY createdAt DESC") fun observe(): Flow<List<PhotoRecordEntity>>
     @Upsert suspend fun save(entity: PhotoRecordEntity)
     @Query("DELETE FROM photos WHERE id = :id") suspend fun delete(id: String)

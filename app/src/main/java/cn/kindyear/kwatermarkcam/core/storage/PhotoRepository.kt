@@ -14,6 +14,7 @@ import androidx.exifinterface.media.ExifInterface
 import cn.kindyear.kwatermarkcam.core.database.AppDatabase
 import cn.kindyear.kwatermarkcam.core.database.PhotoRecordEntity
 import cn.kindyear.kwatermarkcam.core.watermark.WatermarkRenderer
+import cn.kindyear.kwatermarkcam.core.enterprise.*
 import cn.kindyear.kwatermarkcam.domain.model.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -43,9 +44,10 @@ class PhotoMemoryException : Exception("Insufficient memory for full-resolution 
 class PhotoRepository internal constructor(
     private val context: Context, private val db: AppDatabase,
     private val renderer: WatermarkRenderer, private val journalRoot: File,
+    private val enterprise: EnterpriseRepository? = null, private val enterpriseRenderer: EnterpriseRenderer? = null,
 ) {
-    @Inject constructor(@ApplicationContext context: Context, db: AppDatabase, renderer: WatermarkRenderer) :
-        this(context, db, renderer, File(context.filesDir, "pending_photos"))
+    @Inject constructor(@ApplicationContext context: Context, db: AppDatabase, renderer: WatermarkRenderer, enterprise: EnterpriseRepository, enterpriseRenderer: EnterpriseRenderer) :
+        this(context, db, renderer, File(context.filesDir, "pending_photos"), enterprise, enterpriseRenderer)
     private companion object {
         val SAFE_EXIF_TAGS = listOf(ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL, ExifInterface.TAG_DATETIME_ORIGINAL,
             ExifInterface.TAG_EXPOSURE_TIME, ExifInterface.TAG_F_NUMBER, ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
@@ -60,6 +62,25 @@ class PhotoRepository internal constructor(
         writeJournal(pending, null)
         pending
     }
+    suspend fun attachEnterprise(pending: PendingPhoto, payload: JSONObject) = withContext(Dispatchers.IO) {
+        atomicJson(File(pending.directory, "enterprise.json"), payload)
+    }
+    /** Decode only a finished JPEG. Never expose an unmarked enterprise input. */
+    suspend fun pendingPreview(pending:PendingPhoto):Bitmap?=withContext(Dispatchers.IO){
+        val source=when{
+            pending.rendered.length()>0->pending.rendered
+            pending.snapshot.templateId.startsWith("enterprise:")->return@withContext null
+            else->pending.original
+        }
+        try{
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)){decoder,info,_->
+                val max=maxOf(info.size.width,info.size.height)
+                if(max>720)decoder.setTargetSampleSize((max+719)/720)
+            }
+        }catch(e:Exception){Log.w("PhotoRepository","Pending preview unavailable",e);null}
+    }
+    fun canDiscard(pending: PendingPhoto): Boolean = !File(pending.directory, "enterprise.json").exists() || pending.original.length() == 0L
+    fun isEnterprise(id: String) = enterprise?.isEnterprisePhoto(id) == true
     suspend fun recover(): PendingPhoto? = withContext(Dispatchers.IO) {
         root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.lastModified() }?.firstNotNullOfOrNull { directory ->
             val journal = File(directory, "capture.json")
@@ -81,6 +102,7 @@ class PhotoRepository internal constructor(
         }
     }
     suspend fun discard(pending: PendingPhoto) = withContext(Dispatchers.IO) {
+        check(canDiscard(pending)) { "企业照片必须完成保存与云端同步，不能丢弃" }
         val uri = JSONObject(pending.journal.readText()).optString("uri").takeIf { it.isNotBlank() }
         // A published MediaStore entry is never deleted here; journal only owns pending entries.
         uri?.let { value ->
@@ -94,6 +116,8 @@ class PhotoRepository internal constructor(
     /** Compose off-main at original dimensions; no screenshot or silent resolution reduction. */
     suspend fun save(pending: PendingPhoto): SaveResult = withContext(Dispatchers.IO) {
         if (!pending.rendered.exists()) render(pending)
+        val enterpriseFile = File(pending.directory, "enterprise.json")
+        if (enterpriseFile.exists()) requireNotNull(enterprise).stage(pending.rendered, JSONObject(enterpriseFile.readText()), pending.id)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(pending.rendered.path, bounds)
         check(bounds.outWidth > 0 && bounds.outHeight > 0)
@@ -125,7 +149,7 @@ class PhotoRepository internal constructor(
         }
         val destination = requireNotNull(uri)
         if (!published) {
-            resolver.openOutputStream(destination, "w")?.use { output -> pending.rendered.inputStream().use { it.copyTo(output) }; output.flush() }
+            resolver.openOutputStream(destination, "w")?.use { output -> pending.rendered.inputStream().use { it.copyTo(output, 128 * 1024) }; output.flush() }
                 ?: error("Cannot open MediaStore output")
             check(resolver.update(destination, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) == 1)
         }
@@ -138,7 +162,7 @@ class PhotoRepository internal constructor(
         if (recorded) pending.directory.deleteRecursively()
         SaveResult(record, recorded)
     }
-    private fun render(pending: PendingPhoto) {
+    private suspend fun render(pending: PendingPhoto) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(pending.original.path, bounds)
         require(bounds.outWidth > 0 && bounds.outHeight > 0) { "Invalid captured image" }
@@ -155,17 +179,36 @@ class PhotoRepository internal constructor(
                 decoder.isMutableRequired = true
                 decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
             }
-            renderer.draw(Canvas(bitmap), bitmap.width, bitmap.height, pending.snapshot)
-            FileOutputStream(temporary).use { output -> check(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, output)); output.flush(); output.fd.sync() }
+            val metadata = File(pending.directory, "enterprise.json")
+            if (metadata.exists()) {
+                val payload = JSONObject(metadata.readText())
+                requireNotNull(enterpriseRenderer).compile(payload.getJSONObject("document"), payload.getJSONObject("context"), bitmap.width, bitmap.height).draw(Canvas(bitmap), bitmap.width, bitmap.height)
+                payload.optJSONObject("ticket")?.optJSONObject("hiddenWatermark")?.let { hidden ->
+                    require(hidden.getInt("version") == 1 && hidden.getString("algorithm") == HiddenWatermarkCodec.ALGORITHM) { "隐藏水印协议不兼容，请升级客户端" }
+                    HiddenWatermarkBitmap.embed(bitmap, hidden.getString("payload"))
+                }
+            } else renderer.draw(Canvas(bitmap), bitmap.width, bitmap.height, pending.snapshot)
+            val rendered = bitmap
+            FileOutputStream(temporary).use { output ->
+                val buffered = output.buffered(128 * 1024)
+                check(rendered.compress(Bitmap.CompressFormat.JPEG, 95, buffered))
+                buffered.flush()
+            }
+            val width = bitmap.width
+            val height = bitmap.height
+            bitmap.recycle()
+            bitmap = null
             val old = ExifInterface(pending.original)
             val final = ExifInterface(temporary)
             // Explicit allowlist excludes GPS, device serial numbers and MakerNote.
             SAFE_EXIF_TAGS.forEach { tag -> old.getAttribute(tag)?.let { final.setAttribute(tag, it) } }
             final.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-            final.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, bitmap.width.toString())
-            final.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, bitmap.height.toString())
+            final.setAttribute(ExifInterface.TAG_IMAGE_WIDTH, width.toString())
+            final.setAttribute(ExifInterface.TAG_IMAGE_LENGTH, height.toString())
             final.setAttribute(ExifInterface.TAG_SOFTWARE, "KWatermarkCam")
             final.saveAttributes()
+            // The EXIF writer rewrites the file. Sync the final bytes before atomic publication.
+            FileOutputStream(temporary, true).use { it.fd.sync() }
             check(temporary.renameTo(pending.rendered))
         } catch (e: OutOfMemoryError) {
             Log.e("PhotoRepository", "Image allocation failed", e)
@@ -191,6 +234,7 @@ class PhotoRepository internal constructor(
     }
     /** Renders an edit to a recoverable new-photo journal. The source URI is never overwritten. */
     suspend fun prepareEdit(photo: PhotoRecord, edits: PhotoEdits): PendingPhoto = withContext(Dispatchers.IO) {
+        check(!photo.templateId.startsWith("enterprise:")&&!isEnterprise(photo.id)) { "企业原片已绑定防伪码，不能修改" }
         val snapshot = WatermarkSnapshot(photo.templateId, photo.presetId, "", emptyList(), false, System.currentTimeMillis(), WatermarkLayoutSpec())
         val pending = create(snapshot)
         var source: Bitmap? = null
@@ -236,7 +280,29 @@ class PhotoRepository internal constructor(
     }
 
     /** Removes a local record only; it never deletes a user's system photo. */
-    suspend fun forgetRecord(id: String) { db.photos().delete(id) }
+    suspend fun canDeleteLocal(photo: PhotoRecord): Boolean = withContext(Dispatchers.IO) {
+        val marked = photo.templateId.startsWith("enterprise:")
+        try { enterprise?.canDeleteLocal(photo.id, marked) ?: !marked }
+        catch (e: Exception) { Log.w("PhotoRepository", "Delete policy unavailable", e); false }
+    }
+
+    suspend fun deleteLocal(photo: PhotoRecord) = withContext(Dispatchers.IO) {
+        val stored = requireNotNull(db.photos().get(photo.id))
+        check(stored.uri == photo.uri && stored.templateId == photo.templateId)
+        val uri = Uri.parse(stored.uri)
+        val item = android.content.ContentUris.parseId(uri)
+        check(item > 0 && uri == android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item))
+        check(canDeleteLocal(photo))
+        val resolver = context.contentResolver
+        val count = resolver.delete(uri, null, null)
+        if (count != 1) {
+            // A photo may already have been removed from the system gallery.
+            check(resolver.query(uri, arrayOf(MediaStore.Images.Media._ID), null, null, null)?.use { !it.moveToFirst() } == true)
+        }
+        db.photos().delete(photo.id)
+    }
+
+    suspend fun forgetRecord(id: String) { check(enterprise?.mayDiscard(id) != false) { "没有删除企业照片的权限，或照片尚未同步" }; db.photos().delete(id) }
     suspend fun isReadable(uri: String): Boolean = withContext(Dispatchers.IO) {
         try { context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { true } ?: false }
         catch (error: Exception) { Log.w("PhotoRepository", "Photo inaccessible", error); false }

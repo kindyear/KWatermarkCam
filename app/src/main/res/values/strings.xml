@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">KWatermarkCam</string>
-    <string name="template_construction">工程项目水印</string>
+    <string name="template_construction">工程项目</string>
     <string name="field_time">拍摄时间</string>
     <string name="field_project">工程名称</string>
     <string name="field_company">施工单位</string>
@@ -55,11 +55,10 @@
     <string name="recover_title">有待保存的照片</string>
     <string name="retry_save">重试保存</string>
     <string name="camera_permission_title">开启相机，记录现场</string>
-    <string name="camera_permission_body">拍照需要相机权限。照片和预设仅保存在本机。</string>
+    <string name="camera_permission_body">拍照需要相机权限。未授权时可查看已有照片和预设。</string>
     <string name="grant_camera">授权相机</string>
     <string name="open_settings">打开系统设置</string>
     <string name="camera_unavailable">相机暂时不可用，请关闭其他相机应用后重试</string>
-    <string name="camera_loading">正在启动相机…</string>
     <string name="shutter">拍摄照片</string>
     <string name="switch_camera">切换摄像头</string>
     <string name="flash_off">闪光灯关闭</string>
@@ -115,8 +114,6 @@ Google Play services 受 Google APIs 服务条款约束。
     <string name="photo_missing">照片已被移动或删除</string>
     <string name="open_gallery">在系统应用中打开</string>
     <string name="photo_info">%1$d × %2$d · %3$s</string>
-    <string name="saving">正在合成并保存…</string>
-    <string name="capturing">正在拍摄…</string>
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
     <string name="drag_reorder">长按拖动排序</string>
@@ -259,4 +256,6 @@ Google Play services 受 Google APIs 服务条款约束。
     <string name="custom_edit_action">编辑「%1$s」</string>
     <string name="custom_delete_action">删除「%1$s」</string>
     <string name="camera_open_capabilities">只使用设备公开的镜头与倍率，不强行启用隐藏镜头</string>
+    <string name="advanced_features">高级功能</string>
+    <string name="enterprise_service">企业服务</string>
 </resources>
