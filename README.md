@@ -161,4 +161,6 @@ python3 scripts/check_architecture.py
 
 由 **KINDYEAR** 维护，**ChatGPT + Codex** 协作开发。
 
+![由 ChatGPT + Codex 协作开发](docs/assets/chatgpt-codex.svg)
+
 </div>
