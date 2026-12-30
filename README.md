@@ -1,6 +1,8 @@
 <div align="center">
 
-![KWatermarkCam](docs/assets/hero.svg)
+<img src="docs/assets/app-icon.svg" width="88" alt="KWatermarkCam">
+
+# KWatermarkCam
 
 **拍下来，也记下来。**
 
@@ -12,6 +14,16 @@
 Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
 </div>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/camera.png" width="248" alt="个人拍摄页的工程水印与快门"><br><b>实时取景</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/templates.png" width="248" alt="按场景浏览模板示例"><br><b>水印模板</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/editor.png" width="248" alt="预览水印并切换字段显示"><br><b>编辑水印</b></td>
+  </tr>
+</table>
+
+以上及下方截图来自当前 Android 调试构建，使用模拟器虚拟场景、模拟定位和示例企业数据。
 
 ## 选择拍摄模式
 
@@ -30,30 +42,6 @@ Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 3. 确认取景画面和水印后按下快门。个人照片保存到系统相册的 `Pictures/WatermarkCamera`，点击最近照片即可查看。
 
 企业用户请先向管理员领取与后台兼容的安装包和绑定码。公开发行包的功能可能与主分支不同。
-
-## 界面预览
-
-截图展示发行包中的操作示例，具体布局以所安装的版本为准。
-
-<table>
-  <tr>
-    <td align="center" width="33%"><b>实时水印 · 拍前就能看到</b><br><br><img src="docs/assets/screenshots/camera.png" width="250" alt="K40 拍摄页：实时工程水印与独立模板、预设入口"></td>
-    <td align="center" width="33%"><b>内容预设 · 像文件一样整理</b><br><br><img src="docs/assets/screenshots/presets.png" width="250" alt="K40 预设文件库：按文件夹管理不同模板的预设"></td>
-    <td align="center" width="33%"><b>自定义字段 · 记录你需要的</b><br><br><img src="docs/assets/screenshots/custom-fields.png" width="250" alt="K40 编辑页：自定义名称、内容、显示与排序"></td>
-  </tr>
-</table>
-
-<details>
-<summary><b>再看看模板和拍摄偏好</b></summary>
-<br>
-<table>
-  <tr>
-    <td align="center" width="33%"><b>选择水印样式</b><br><br><img src="docs/assets/screenshots/templates.png" width="250" alt="水印模板及样式预览"></td>
-    <td align="center" width="33%"><b>设置你的拍摄习惯</b><br><br><img src="docs/assets/screenshots/settings.png" width="250" alt="重新设计的设置页：分组卡片与分段选择"></td>
-    <td align="center" width="33%"><b>地点显示，由你选择</b><br><br><img src="docs/assets/screenshots/location.png" width="250" alt="附近名称与经纬度两种定位显示方式"></td>
-  </tr>
-</table>
-</details>
 
 ## 一张照片，带上完整记录
 
@@ -86,6 +74,14 @@ Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
 ## 连接企业服务
 
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/picker.png" width="248" alt="查看项目水印预览和可填写字段"><br><b>企业水印</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/enterprise.png" width="248" alt="企业相机显示当前项目和同步状态"><br><b>项目拍摄</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/sync.png" width="248" alt="两张示例照片均已上传"><br><b>照片同步</b></td>
+  </tr>
+</table>
+
 1. 在设置中选择企业模式，扫描管理员提供的绑定二维码，确认企业地址。也可以使用企业提供的 HTTPS 地址、账号和密码登录。
 2. 保持联网，等待项目、模板和绘制资源同步完成。选择有权限的项目和企业水印，填写必填字段。启用电子围栏的项目需要在指定范围内拍摄。
 3. 在企业服务页查看同步进度和异常原因。调整项目或模板授权后，客户端联网刷新，无需重新绑定。
@@ -104,8 +100,9 @@ Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
 <table>
   <tr>
-    <td align="center" width="50%"><b>按日期浏览 · 瀑布流照片</b><br><br><img src="docs/assets/screenshots/gallery.png" width="270" alt="K40 图库：日期分组、不同照片比例的瀑布流"></td>
-    <td align="center" width="50%"><b>简单编辑 · 原图安心保留</b><br><br><img src="docs/assets/screenshots/photo-editor.png" width="270" alt="K40 编辑页：旋转、翻转、比例裁剪、黑白与调色"></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/detail.png" width="248" alt="大图查看与分享入口"><br><b>查看原片</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/photo-editor.png" width="248" alt="选择裁剪比例及旋转方向"><br><b>裁剪与旋转</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/adjust.png" width="248" alt="调节照片亮度和对比度"><br><b>亮度与对比度</b></td>
   </tr>
 </table>
 
