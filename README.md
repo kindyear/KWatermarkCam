@@ -17,13 +17,22 @@ Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/camera.png" width="248" alt="个人拍摄页的工程水印与快门"><br><b>实时取景</b></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/templates.png" width="248" alt="按场景浏览模板示例"><br><b>水印模板</b></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/editor.png" width="248" alt="预览水印并切换字段显示"><br><b>编辑水印</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/camera-064a359a.png" width="248" alt="个人拍摄页的工程水印与快门"><br><b>实时取景</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/templates-6c063bb5.png" width="248" alt="按场景浏览模板示例"><br><b>水印模板</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/editor-ef5b41cb.png" width="248" alt="预览水印并切换字段显示"><br><b>编辑水印</b></td>
   </tr>
 </table>
 
 以上及下方截图来自当前 Android 调试构建，使用模拟器虚拟场景、模拟定位和示例企业数据。
+
+<details>
+<summary>查看预设、自定义字段与设置</summary>
+
+| 内容预设 | 自定义字段 | 设置 | 水印与位置 |
+| --- | --- | --- | --- |
+| ![预设操作菜单](docs/assets/screenshots/presets-fc544502.png) | ![添加区域字段](docs/assets/screenshots/custom-fields-9a9601db.png) | ![个人与企业模式切换](docs/assets/screenshots/settings-0f098a30.png) | ![手填地点与自动定位选项](docs/assets/screenshots/location-9ee2c87a.png) |
+
+</details>
 
 ## 选择拍摄模式
 
@@ -76,9 +85,9 @@ Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/picker.png" width="248" alt="查看项目水印预览和可填写字段"><br><b>企业水印</b></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/enterprise.png" width="248" alt="企业相机显示当前项目和同步状态"><br><b>项目拍摄</b></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/sync.png" width="248" alt="两张示例照片均已上传"><br><b>照片同步</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/picker-40a96e4d.png" width="248" alt="查看项目水印预览和可填写字段"><br><b>企业水印</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/enterprise-975abe8b.png" width="248" alt="企业相机显示当前项目和同步状态"><br><b>项目拍摄</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/sync-6f6879f9.png" width="248" alt="两张示例照片均已上传"><br><b>照片同步</b></td>
   </tr>
 </table>
 
@@ -100,11 +109,18 @@ Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/detail.png" width="248" alt="大图查看与分享入口"><br><b>查看原片</b></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/photo-editor.png" width="248" alt="选择裁剪比例及旋转方向"><br><b>裁剪与旋转</b></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/adjust.png" width="248" alt="调节照片亮度和对比度"><br><b>亮度与对比度</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/detail-a0d721ff.png" width="248" alt="大图查看与分享入口"><br><b>查看原片</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/photo-editor-0f0f7568.png" width="248" alt="选择裁剪比例及旋转方向"><br><b>裁剪与旋转</b></td>
+    <td align="center" width="33%"><img src="docs/assets/screenshots/adjust-bf6b47db.png" width="248" alt="调节照片亮度和对比度"><br><b>亮度与对比度</b></td>
   </tr>
 </table>
+
+<details>
+<summary>查看照片记录页</summary>
+
+<img src="docs/assets/screenshots/gallery-1971de1e.png" width="280" alt="照片记录中的日期分组和管理入口">
+
+</details>
 
 ## 权限与数据
 
@@ -144,7 +160,5 @@ python3 scripts/check_architecture.py
 <div align="center">
 
 由 **KINDYEAR** 维护，**ChatGPT + Codex** 协作开发。
-
-![由 ChatGPT + Codex 协作开发](docs/assets/chatgpt-codex.svg)
 
 </div>

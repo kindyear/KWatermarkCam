@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
-  <path fill="#141619" fill-rule="evenodd" d="M25,0H83Q108,0 108,25V83Q108,108 83,108H25Q0,108 0,83V25Q0,0 25,0Z"/>
-  <path fill="#FFDA47" fill-rule="evenodd" d="M17 43Q17 34 26 34H32Q35 34 37 30L39 26Q41 22 46 22H62Q67 22 69 26L71 30Q73 34 76 34H82Q91 34 91 43V74Q91 84 81 84H27Q17 84 17 74Z M54,36a22,22 0 1,0 0,44a22,22 0 1,0 0,-44 M82,39.7a3.3,3.3 0 1,0 0,6.6a3.3,3.3 0 1,0 0,-6.6"/>
-  <path fill="none" stroke="#FFDA47" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" d="M47 47V69M48 60L61 47M53 55L63 69"/>
+  <path fill="#141619" d="M25,0H83Q108,0 108,25V83Q108,108 83,108H25Q0,108 0,83V25Q0,0 25,0Z" />
+  <path fill="#FFDA47" fill-rule="evenodd" d="M17 43Q17 34 26 34H32Q35 34 37 30L39 26Q41 22 46 22H62Q67 22 69 26L71 30Q73 34 76 34H82Q91 34 91 43V74Q91 84 81 84H27Q17 84 17 74Z M54,36a22,22 0 1,0 0,44a22,22 0 1,0 0,-44 M82,39.7a3.3,3.3 0 1,0 0,6.6a3.3,3.3 0 1,0 0,-6.6" />
+  <path fill="none" stroke="#FFDA47" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" d="M47 47V69M48 60L61 47M53 55L63 69" />
 </svg>
