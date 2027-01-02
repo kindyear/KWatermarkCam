@@ -30,6 +30,17 @@ def read_properties(root=ROOT):
                 if '=' in line and not line.lstrip().startswith('#'))
 
 
+def validate_client_versions(version, code):
+    project = (ROOT / "iosApp/KWatermarkCam.xcodeproj/project.pbxproj").read_text()
+    for key, expected in (("MARKETING_VERSION", version), ("CURRENT_PROJECT_VERSION", str(code))):
+        values = re.findall(rf"^\s*{key} = ([^;]+);", project, re.M)
+        if len(values) < 2 or set(values) != {expected}:
+            raise ValueError(f"iOS {key} must match Android ({expected})")
+    protocol = (ROOT / "iosApp/Sources/EnterpriseProtocol.swift").read_text()
+    if not re.search(rf"^\s*static let version = {code}$", protocol, re.M):
+        raise ValueError("iOS enterprise version must match Android versionCode")
+
+
 def sha256(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -78,9 +89,9 @@ def package_release(tag):
     maturity = '此版本为预发布。' if version.startswith('0.') or '-' in version else '此版本为正式发行。'
     notes_path = ROOT / 'docs/releases' / f'{version}.md'
     changes = notes_path.read_text() if notes_path.is_file() else '功能包括 CameraX 拍摄、水印实时预览与高清合成、多预设管理、时间与定位、系统相册保存、Material 3 主题。业务数据保存在本机。'
-    (ROOT / 'release-assets-notes.md').write_text(f'''Android 原生工程水印相机 **{version}**（versionCode {code}），最低支持 Android 10。
+    (ROOT / 'release-assets-notes.md').write_text(f'''KWatermarkCam **{version}**（构建号 {code}）支持 Android 10+ 和 iOS 17+。
 
-下载 `.apk` 安装；`.aab` 用于应用商店分发，不能直接安装。签名证书信息和 SHA-256 校验文件随附件提供。后续正式发行使用相同发布密钥，可保留数据直接升级。
+Android 下载 `.apk` 安装；`.aab` 用于应用商店分发，不能直接安装。签名证书信息和 SHA-256 校验文件随附件提供。后续正式发行使用相同发布密钥，可保留数据直接升级。
 
 {changes}
 
@@ -88,7 +99,7 @@ def package_release(tag):
 
 {maturity}具体真机验证范围与未验证场景见 docs/TESTING.md。自动流水线执行单元测试、Android 测试 APK 编译、Lint 和签名验证；不使用模拟器。
 
-首次从开发版 Debug APK 切换到发行 APK 时，Android 会因签名不同拒绝覆盖安装。请先保存需要的预设信息，再自行卸载开发版；卸载会清除应用私有数据。相册照片由系统管理。
+首次从开发版 Debug APK 切换到发行 APK 时，Android 会因签名不同拒绝覆盖安装。请先确认照片已同步并备份本机数据，避免因卸载丢失未同步照片。
 
 更多使用方法与已知限制见仓库 README 和 docs/FEATURES.md。
 ''')
@@ -107,6 +118,7 @@ def main():
             package_release(args.tag)
         else:
             version, code = validate_version(read_properties(), args.tag)
+            validate_client_versions(version, code)
             print(f'Validated version {version} ({code})')
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         raise SystemExit(str(error)) from error

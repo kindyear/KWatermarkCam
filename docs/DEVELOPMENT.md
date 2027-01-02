@@ -140,3 +140,5 @@ Room 数据库仍为 v2，无需新增表。字段 JSON 在有自定义字段时
 图库仅展示应用记录的 URI，不需要相册读取权限。分享通过系统 ACTION_SEND；编辑副本共用 MediaStore 日志，不覆盖原图，不重新叠加水印。中心裁剪预设为 1:1 / 3:4 / 16:9；浏览预览和保存输出分别使用有限尺寸解码与原分辨率解码。
 
 PhotoEditingTest 覆盖旋转、翻转、居中裁剪、黑白/亮度、无效配方、原图字节保持、编辑日志恢复、MediaStore 副本、EXIF 方向/GPS 策略。GalleryDeviceFixture 仅在 .debug 包显式指定 `-e galleryFixture prepare` 时生成六张公开梯度样例，参数 `cleanup` 只删除这些样例及其编辑副本；默认测试不生成演示照片。
+
+iOS 与 Android 统一使用 gradle.properties 中的营销版本和递增构建号。同步更新 Xcode 的 MARKETING_VERSION、CURRENT_PROJECT_VERSION 与 EnterpriseProtocol.version。CI 在 macOS 上构建真机 Release 并验证版本、架构和平台，标签流水线将未签名 IPA 与已签名 Android 包共同发布。个人开发团队可在 iosApp/LocalSigning.xcconfig 配置 DEVELOPMENT_TEAM，该文件不入库。

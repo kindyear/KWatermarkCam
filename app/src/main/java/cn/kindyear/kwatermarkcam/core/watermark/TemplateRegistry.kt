@@ -10,43 +10,11 @@ import javax.inject.Singleton
 /** Stable template/field IDs keep existing presets compatible as the catalog grows. */
 @Singleton
 class TemplateRegistry @Inject constructor(@param:ApplicationContext private val context: Context) {
-    private fun time(order: Int = 0) = WatermarkField("time", R.string.field_time, FieldType.DATE_TIME, editable = false, order = order)
-    private fun address(order: Int) = WatermarkField("address", R.string.field_address, FieldType.ADDRESS, order = order)
-    private fun text(id: String, label: Int, order: Int, default: String = "") = WatermarkField(id, label, FieldType.TEXT, default, order = order)
-    val templates = listOf(
-        WatermarkTemplate("construction-default", R.string.template_construction, listOf(
-            time(), text("project", R.string.field_project, 1, context.getString(R.string.default_project)),
-            text("company", R.string.field_company, 2, context.getString(R.string.default_company)),
-            text("supervision_company", R.string.field_supervision_company, 3),
-            text("design_company", R.string.field_design_company, 4),
-            text("construction_company", R.string.field_construction_company, 5), address(6),
-            text("photographer", R.string.field_photographer, 7), text("note", R.string.field_note, 8, context.getString(R.string.default_note)),
-        ), descriptionRes = R.string.description_construction, category = TemplateCategory.CONSTRUCTION),
-        WatermarkTemplate("attendance-clock", R.string.template_attendance, listOf(
-            time(), text("photographer", R.string.field_employee, 1), text("team", R.string.field_team, 2), address(3), text("note", R.string.field_note, 4),
-        ), WatermarkLayoutSpec(widthFraction = .65f, maxWidthOn1080 = 710f, paddingOn1080 = 30f, fontOn1080 = 34f, style = WatermarkStyle.ATTENDANCE), R.string.description_attendance),
-        WatermarkTemplate("inspection-record", R.string.template_inspection, listOf(
-            text("asset", R.string.field_asset, 0), time(1), address(2), text("status", R.string.field_status, 3), text("photographer", R.string.field_inspector, 4), text("note", R.string.field_note, 5),
-        ), WatermarkLayoutSpec(widthFraction = .72f, maxWidthOn1080 = 790f, paddingOn1080 = 28f, style = WatermarkStyle.INSPECTION), R.string.description_inspection),
-        WatermarkTemplate("work-log", R.string.template_work, listOf(
-            text("project", R.string.field_task, 0), time(1), text("company", R.string.field_team, 2), address(3), text("photographer", R.string.field_photographer, 4), text("note", R.string.field_progress, 5),
-        ), WatermarkLayoutSpec(widthFraction = .74f, maxWidthOn1080 = 810f, style = WatermarkStyle.WORK_LOG), R.string.description_work),
-        WatermarkTemplate("travel-postcard", R.string.template_travel, listOf(
-            text("place", R.string.field_destination, 0), time(1), address(2), text("note", R.string.field_caption, 3),
-        ), WatermarkLayoutSpec(widthFraction = .68f, maxWidthOn1080 = 740f, fontOn1080 = 34f, style = WatermarkStyle.TRAVEL), R.string.description_travel, category = TemplateCategory.LIFE),
-        WatermarkTemplate("property-handover", R.string.template_property, listOf(
-            text("project", R.string.field_property, 0), time(1), address(2), text("status", R.string.field_handover_status, 3), text("photographer", R.string.field_inspector, 4), text("note", R.string.field_note, 5),
-        ), WatermarkLayoutSpec(widthFraction = .72f, style = WatermarkStyle.PROPERTY), R.string.description_property, category = TemplateCategory.CONSTRUCTION),
-        WatermarkTemplate("safety-patrol", R.string.template_safety, listOf(
-            text("place", R.string.field_check_area, 0), time(1), address(2), text("status", R.string.field_safety_status, 3), text("photographer", R.string.field_inspector, 4), text("note", R.string.field_note, 5),
-        ), WatermarkLayoutSpec(widthFraction = .70f, paddingOn1080 = 30f, style = WatermarkStyle.SAFETY), R.string.description_safety, category = TemplateCategory.CONSTRUCTION),
-        WatermarkTemplate("delivery-receipt", R.string.template_delivery, listOf(
-            text("asset", R.string.field_delivery_no, 0), time(1), address(2), text("photographer", R.string.field_receiver, 3), text("status", R.string.field_delivery_status, 4), text("note", R.string.field_note, 5),
-        ), WatermarkLayoutSpec(widthFraction = .68f, style = WatermarkStyle.DELIVERY), R.string.description_delivery),
-        WatermarkTemplate("daily-moment", R.string.template_daily, listOf(
-            time(), text("place", R.string.field_moment, 1), address(2), text("note", R.string.field_caption, 3),
-        ), WatermarkLayoutSpec(widthFraction = .64f, fontOn1080 = 36f, paddingOn1080 = 28f, style = WatermarkStyle.MINIMAL), R.string.description_daily, category = TemplateCategory.LIFE),
-    )
+    val templates = PersonalCatalog(
+        resource = { it.androidId() },
+        textOf = { context.getString(it.androidId()) },
+    ).templates
+
     fun template(id: String) = templates.firstOrNull { it.id == id } ?: templates.first()
     fun defaults(id: String) = template(id).fields.associate { it.id to it.defaultValue }
     fun snapshot(preset: WatermarkPreset, context: WatermarkContext, visible: Boolean): WatermarkSnapshot {
@@ -56,6 +24,56 @@ class TemplateRegistry @Inject constructor(@param:ApplicationContext private val
                 var value = FieldFormatter.resolve(field, preset, context, this.context.getString(R.string.position_unavailable))
                 val coordinateLabel = field.type == FieldType.COORDINATES || field.type == FieldType.ADDRESS && preset.fieldValues[field.id].isNullOrBlank() && context.locationDisplay == LocationDisplay.COORDINATES
                 WatermarkRow(this.context.getString(if (coordinateLabel) R.string.location_coordinates else field.labelRes), value)
-            }.filter { it.value.isNotBlank() } + preset.customFields.filter { it.visible && it.value.isNotBlank() }.map { WatermarkRow(it.name, it.value) }, visible, context.timestamp, template.layout)
+            }.filter { it.value.isNotBlank() } + preset.customFields.visibleRows(), visible, context.timestamp, template.layout)
     }
+}
+
+private fun CatalogText.androidId(): Int = when (this) {
+    CatalogText.default_company -> R.string.default_company
+    CatalogText.default_note -> R.string.default_note
+    CatalogText.default_project -> R.string.default_project
+    CatalogText.description_attendance -> R.string.description_attendance
+    CatalogText.description_construction -> R.string.description_construction
+    CatalogText.description_daily -> R.string.description_daily
+    CatalogText.description_delivery -> R.string.description_delivery
+    CatalogText.description_inspection -> R.string.description_inspection
+    CatalogText.description_property -> R.string.description_property
+    CatalogText.description_safety -> R.string.description_safety
+    CatalogText.description_travel -> R.string.description_travel
+    CatalogText.description_work -> R.string.description_work
+    CatalogText.field_address -> R.string.field_address
+    CatalogText.field_asset -> R.string.field_asset
+    CatalogText.field_caption -> R.string.field_caption
+    CatalogText.field_check_area -> R.string.field_check_area
+    CatalogText.field_company -> R.string.field_company
+    CatalogText.field_construction_company -> R.string.field_construction_company
+    CatalogText.field_delivery_no -> R.string.field_delivery_no
+    CatalogText.field_delivery_status -> R.string.field_delivery_status
+    CatalogText.field_design_company -> R.string.field_design_company
+    CatalogText.field_destination -> R.string.field_destination
+    CatalogText.field_employee -> R.string.field_employee
+    CatalogText.field_handover_status -> R.string.field_handover_status
+    CatalogText.field_inspector -> R.string.field_inspector
+    CatalogText.field_moment -> R.string.field_moment
+    CatalogText.field_note -> R.string.field_note
+    CatalogText.field_photographer -> R.string.field_photographer
+    CatalogText.field_progress -> R.string.field_progress
+    CatalogText.field_project -> R.string.field_project
+    CatalogText.field_property -> R.string.field_property
+    CatalogText.field_receiver -> R.string.field_receiver
+    CatalogText.field_safety_status -> R.string.field_safety_status
+    CatalogText.field_status -> R.string.field_status
+    CatalogText.field_supervision_company -> R.string.field_supervision_company
+    CatalogText.field_task -> R.string.field_task
+    CatalogText.field_team -> R.string.field_team
+    CatalogText.field_time -> R.string.field_time
+    CatalogText.template_attendance -> R.string.template_attendance
+    CatalogText.template_construction -> R.string.template_construction
+    CatalogText.template_daily -> R.string.template_daily
+    CatalogText.template_delivery -> R.string.template_delivery
+    CatalogText.template_inspection -> R.string.template_inspection
+    CatalogText.template_property -> R.string.template_property
+    CatalogText.template_safety -> R.string.template_safety
+    CatalogText.template_travel -> R.string.template_travel
+    CatalogText.template_work -> R.string.template_work
 }

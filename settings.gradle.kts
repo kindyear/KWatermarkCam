@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "KWatermarkCam"
-include(":app")
+include(":app", ":shared")

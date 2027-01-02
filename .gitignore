@@ -20,3 +20,10 @@ signing/
 release-assets/
 release-assets-notes.md
 __pycache__/
+
+# Local Xcode state
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.mobileprovision
+iosApp/LocalSigning.xcconfig

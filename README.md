@@ -13,6 +13,8 @@
 
 Android 10 及以上 · 离线模式无需账号 · 支持企业服务
 
+[iPhone 开发版 · 个人拍摄、企业绑定与同步 · 共享模块构建说明](docs/MULTIPLATFORM.md)
+
 </div>
 
 <table>

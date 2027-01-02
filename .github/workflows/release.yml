@@ -9,6 +9,8 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  ios:
+    uses: ./.github/workflows/ios.yml
   verify:
     name: Verify release tag and tests
     if: startsWith(github.ref, 'refs/tags/v')
@@ -26,7 +28,7 @@ jobs:
           python3 scripts/release.py validate --tag "$RELEASE_TAG"
           python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Build and verify
-        run: ./gradlew assembleDebug testDebugUnitTest assembleDebugAndroidTest lintDebug --no-daemon --max-workers=1 --console=plain
+        run: ./gradlew assembleDebug testDebugUnitTest :shared:jvmTest assembleDebugAndroidTest lintDebug --no-daemon --max-workers=1 --console=plain
       - name: Verify database schema
         run: |
           git diff --exit-code -- app/schemas
@@ -42,7 +44,7 @@ jobs:
           retention-days: 30
   publish:
     name: Sign and publish
-    needs: verify
+    needs: [verify, ios]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -81,6 +83,16 @@ jobs:
           ./gradlew assembleRelease bundleRelease --no-daemon --max-workers=1 --console=plain
       - name: Verify signature and prepare assets
         run: python3 scripts/release.py package --tag "$RELEASE_TAG"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ios-unsigned
+          path: release-assets
+      - name: Include unsigned iOS package in release checksums
+        run: |
+          cd release-assets
+          test -s "KWatermarkCam-$RELEASE_TAG-iOS-unsigned.ipa"
+          sha256sum *.ipa >> SHA256SUMS
+          sha256sum --check SHA256SUMS
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

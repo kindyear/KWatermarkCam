@@ -1,5 +1,7 @@
 # 架构说明
 
+Android 和 iPhone 通过 Kotlin Multiplatform 模块 `:shared` 复用业务规则和自定义字段表单。平台相机、存储与生命周期由各端负责，详见[跨平台客户端](MULTIPLATFORM.md)。下文描述 Android 实现。
+
 ## 单向数据流
 
 Compose 页面发送意图给 `CameraViewModel`。ViewModel 组合 Room 和 DataStore 的 Flow；时钟与定位单独派生水印 Flow，秒级更新只驱动叠加层。它产生明确的 `CameraUiState`、`CaptureState` 和 `EditorUiState`；相机硬件能力由 `CameraController.State` 表达。UI 使用 `collectAsStateWithLifecycle`，成功与错误提示通过 Channel 传递。没有 Activity 引用进入 ViewModel，UI 不访问 DAO。

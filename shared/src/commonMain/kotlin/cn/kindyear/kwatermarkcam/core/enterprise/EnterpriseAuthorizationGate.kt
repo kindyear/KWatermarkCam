@@ -1,12 +1,12 @@
 package cn.kindyear.kwatermarkcam.core.enterprise
 
 /** Persisted separately from transport: offline is not evidence that a known denial vanished. */
-internal interface EnterpriseAuthorizationStore {
+interface EnterpriseAuthorizationStore {
     fun boolean(key: String): Boolean
     fun commit(values: Map<String, Boolean>)
 }
 
-internal class EnterpriseAuthorizationGate(private val store: EnterpriseAuthorizationStore) {
+class EnterpriseAuthorizationGate(private val store: EnterpriseAuthorizationStore) {
     val blocked: Boolean get() = store.boolean("authorizationBlocked")
 
     fun reject() {

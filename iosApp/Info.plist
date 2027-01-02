@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>连接你指定的局域网企业服务器，完成绑定和照片同步。</string>
+    <key>NSAppTransportSecurity</key>
+    <dict><key>NSAllowsLocalNetworking</key><true/></dict>
+    <key>UILaunchScreen</key><dict><key>UIImageName</key><string>JournalIcon</string></dict>
+    <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>cn.kindyear.kwatermarkcam.sync</string></array>
+    <key>UIBackgroundModes</key><array><string>processing</string></array>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>查看、编辑、分享或删除本机拍摄记录对应的照片，并核验相册副本。</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>个人模式可选用当前位置。企业模式使用定位校验拍摄范围，并随照片同步拍摄位置。</string>
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
+</dict>
+</plist>

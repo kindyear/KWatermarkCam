@@ -111,7 +111,7 @@ constructor(@param:ApplicationContext private val context: Context) {
     private val syncMutex = Mutex()
     private val packageMutex = Mutex()
     @Volatile private var configDirty = false
-    private var session = readSession()
+    @Volatile private var session = readSession()
     private val mutable = MutableStateFlow(EnterpriseState())
     val state = mutable.asStateFlow()
 
@@ -366,9 +366,7 @@ constructor(@param:ApplicationContext private val context: Context) {
         val debugLocal =
             BuildConfig.DEBUG &&
                 uri.scheme == "http" &&
-                (uri.host in setOf("10.0.2.2", "localhost", "127.0.0.1") ||
-                    uri.host?.startsWith("192.168.") == true ||
-                    uri.host?.startsWith("10.") == true)
+                isLocalEnterpriseHost(uri.host)
         require(uri.scheme == "https" || debugLocal) { "企业服务必须使用 HTTPS；调试版允许局域网 HTTP" }
         require(!uri.host.isNullOrBlank())
         return uri.toString().trimEnd('/')
@@ -535,7 +533,8 @@ constructor(@param:ApplicationContext private val context: Context) {
                 refreshState()
                 refreshQueue()
                 runCatching { replenish() }
-                schedule()
+                runCatching { reportHealth(session) }
+                if (state.value.pending > 0) schedule()
                 mutable.value = state.value.copy(message = "企业服务已激活，云端模板已下载")
             } catch (e: Exception) {
                 mutable.value = state.value.copy(message = e.message ?: "企业激活失败")
@@ -550,15 +549,15 @@ constructor(@param:ApplicationContext private val context: Context) {
             val current = session
             check(owner == null || current === owner)
             check(current.has("accessToken")) { "请先激活企业服务" }
+            val usedToken = current.getString("accessToken")
             val result = try {
-                request(current.getString("server"), path, body, current.getString("accessToken"))
+                request(current.getString("server"), path, body, usedToken)
             } catch (e: EnterpriseFailure) {
                 if (e.status != 401) throw e
                 check(owner == null || session === owner)
-                refreshToken()
-                val renewed = session
-                check(owner == null || renewed === owner)
-                request(renewed.getString("server"), path, body, renewed.getString("accessToken"))
+                refreshToken(current, usedToken)
+                check(session === current)
+                request(current.getString("server"), path, body, current.getString("accessToken"))
             }
             if (configDirty && path !in setOf("/api/client/watermark-package", "/api/client/config", "/api/client/unbind")) downloadPackage()
             return result
@@ -568,22 +567,27 @@ constructor(@param:ApplicationContext private val context: Context) {
         }
     }
 
-    private suspend fun refreshToken() = authMutex.withLock {
+    private suspend fun refreshToken(current: JSONObject, usedToken: String) = authMutex.withLock {
+        check(current === session)
+        // Another request may have rotated this pair while we waited for the mutex.
+        if (current.getString("accessToken") != usedToken) return@withLock
         try {
-        val r =
-            request(
-                session.getString("server"),
+            val r = request(
+                current.getString("server"),
                 "/api/client/refresh",
-                JSONObject().put("refreshToken", session.getString("refreshToken")),
+                JSONObject().put("refreshToken", current.getString("refreshToken")),
             )
-        session
-            .put("accessToken", r.getString("accessToken"))
-            .put("refreshToken", r.getString("refreshToken"))
-            .put("expiresAt", r.getString("expiresAt"))
-        calibrate(r.getJSONObject("config"))
-        persist()
+            val config = r.getJSONObject("config")
+            check(current === session && r.getString("deviceId") == current.getString("deviceId") &&
+                config.getJSONObject("user").getString("id") == current.getString("userId"))
+            val access = r.getString("accessToken")
+            val refresh = r.getString("refreshToken")
+            val expiry = r.getString("expiresAt")
+            current.put("accessToken", access).put("refreshToken", refresh).put("expiresAt", expiry)
+            calibrate(config)
+            persist()
         } catch (e: EnterpriseFailure) {
-            if (e.status == 401 || e.status == 403) rejectAuthorization()
+            if (current === session && e.status in listOf(401, 403)) rejectAuthorization()
             throw e
         }
     }
@@ -664,7 +668,6 @@ constructor(@param:ApplicationContext private val context: Context) {
             try {
                 refreshConfiguration()
                 runCatching { replenish() }
-                schedule()
                 mutable.value = state.value.copy(message = "企业模板与权限已同步")
             } catch (e: Exception) {
                 mutable.value = state.value.copy(message = e.message ?: "同步失败，已保留缓存与照片")
@@ -1007,6 +1010,8 @@ constructor(@param:ApplicationContext private val context: Context) {
             state.value.canDeleteOwn
     }
 
+    internal fun hasQueuedWork() = index.ready().waiting().isNotEmpty()
+
     fun schedule() = scheduleUploads(context)
 
     // A failed login refresh must not prevent independent ticket uploads.
@@ -1098,7 +1103,7 @@ constructor(@param:ApplicationContext private val context: Context) {
                             Instant.parse(session.getString("expiresAt")).toEpochMilli() <
                                 System.currentTimeMillis() + 60000
                         )
-                            refreshToken()
+                            refreshToken(owner, owner.getString("accessToken"))
                         val file = File(queue, metadata.getString("id") + ".jpg")
                         val code = ticket.getString("id")
                         val review = if (grant != null || (state.value.uploadGraceDays > 0 &&

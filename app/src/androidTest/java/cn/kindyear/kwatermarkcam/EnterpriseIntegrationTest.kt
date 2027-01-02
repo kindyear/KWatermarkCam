@@ -190,6 +190,10 @@ class EnterpriseIntegrationTest {
         repo.activateBinding(get("/test/binding").getString("code"))
         val photo = File.createTempFile("report-test-", ".jpg", context.cacheDir)
         try {
+            assertEquals(0, get("/test/latest-report").getInt("pending"))
+            get("/test/expire-access", true)
+            repo.synchronize()
+            assertTrue(repo.state.value.activated && !repo.state.value.denied)
             val capture = repo.prepareCapture(null, null, "队列统计", false)
             writeTicketJpeg(photo, capture)
             get("/test/uploads/off", true)

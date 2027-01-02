@@ -46,7 +46,7 @@ class EnterpriseUploadWorker(context: Context, params: WorkerParameters) :
                         EnterpriseAccess::class.java,
                     )
                     .enterprise()
-            if (!repository.state.value.activated) Result.success()
+            if (!repository.state.value.activated || !repository.hasQueuedWork()) Result.success()
             else {
                 runCatching { repository.synchronize() }
                 if (repository.uploadPending(background = true)) Result.success() else Result.retry()

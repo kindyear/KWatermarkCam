@@ -91,6 +91,10 @@ private fun EnterpriseWatermarkSection(vm: CameraViewModel, state: EnterpriseSta
     }
 }
 
+private const val httpRisk = "连接不安全。HTTP 不加密，绑定码、密码、照片和位置可能被截获或篡改。仅在可信局域网内继续。"
+
+private fun String.isHttpAddress() = trim().startsWith("http:", ignoreCase = true)
+
 @Composable
 fun EnterpriseScreen(
     vm: CameraViewModel,
@@ -121,6 +125,7 @@ fun EnterpriseScreen(
     var password by remember { mutableStateOf("") }
     var scanned by remember { mutableStateOf<String?>(null) }
     var scanError by remember { mutableStateOf("") }
+    var confirmHttp by remember { mutableStateOf(false) }
     var confirmUnbind by remember { mutableStateOf(false) }
 
     val prompt = stringResource(R.string.scan_prompt)
@@ -155,12 +160,11 @@ fun EnterpriseScreen(
             onDismissRequest = { scanned = null },
             title = { Text(stringResource(R.string.journal_enterprise_confirm_server)) },
             text = {
-                Text(
-                    stringResource(
-                        R.string.journal_enterprise_server_notice,
-                        vm.enterprise.bindingServer(scanned!!),
-                    )
-                )
+                val address = vm.enterprise.bindingServer(scanned!!)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.journal_enterprise_server_notice, address))
+                    if (address.isHttpAddress()) Text(httpRisk, color = MaterialTheme.colorScheme.error)
+                }
             },
             confirmButton = {
                 TextButton(
@@ -216,6 +220,26 @@ fun EnterpriseScreen(
                 android.Manifest.permission.ACCESS_COARSE_LOCATION,
                 android.Manifest.permission.ACCESS_FINE_LOCATION,
             )
+        )
+    }
+    fun login() {
+        val secret = password
+        password = ""
+        if (state.activated) vm.enterpriseAction { vm.enterprise.restoreAccount(secret) }
+        else vm.enterpriseAction { vm.enterprise.activate(server, username, secret) }
+    }
+    val address = if (state.activated) state.server else server
+    if (confirmHttp) {
+        AlertDialog(
+            onDismissRequest = { confirmHttp = false },
+            title = { Text("连接不安全") },
+            text = { Text("$address\n$httpRisk") },
+            confirmButton = {
+                TextButton(onClick = { confirmHttp = false; login() }) { Text("仍然连接") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmHttp = false }) { Text("取消") }
+            },
         )
     }
     fun sync() {
@@ -377,9 +401,7 @@ fun EnterpriseScreen(
                         fill = Ink,
                         ink = Color.White,
                     ) {
-                        val secret = password
-                        password = ""
-                        vm.enterpriseAction { vm.enterprise.activate(server, username, secret) }
+                        if (server.isHttpAddress()) confirmHttp = true else login()
                     }
                 }
             }
@@ -466,10 +488,8 @@ fun EnterpriseScreen(
                         enabled = !state.busy, visualTransformation = PasswordVisualTransformation(),
                     )
                     Action("重新登录并同步", enabled = !state.busy && password.isNotBlank()) {
-                        val secret = password
-                        password = ""
                         if (!locationGranted) grant()
-                        else vm.enterpriseAction { vm.enterprise.restoreAccount(secret) }
+                        else if (state.server.isHttpAddress()) confirmHttp = true else login()
                     }
                 }
                 if (!state.enabled)
@@ -571,6 +591,9 @@ private fun EnterpriseAccountCard(state: EnterpriseState) {
             Text(listOf(state.displayName, state.department.ifBlank { "未分配部门" }, role)
                 .filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             Text("账号有效期  $expiry", style = MaterialTheme.typography.bodySmall)
+            if (state.server.isHttpAddress())
+                Text("连接不安全 · HTTP 明文传输", color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
             Text(state.server, style = MaterialTheme.typography.bodySmall, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             HorizontalDivider()

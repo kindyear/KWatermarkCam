@@ -1,6 +1,7 @@
 package cn.kindyear.kwatermarkcam.feature.preset
 
 import androidx.activity.compose.BackHandler
+import cn.kindyear.kwatermarkcam.ui.CustomFieldInputs
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -887,19 +888,10 @@ fun PresetEditorScreen(vm: CameraViewModel, back: () -> Unit) {
                     stringResource(R.string.custom_fields),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                OutlinedTextField(
-                    name,
-                    { name = it.take(40) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.custom_field_name)) },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value,
-                    { value = it.take(500) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.custom_field_value)) },
-                    maxLines = 4,
+                CustomFieldInputs(
+                    name, value, { name = it }, { value = it },
+                    stringResource(R.string.custom_field_name),
+                    stringResource(R.string.custom_field_value),
                 )
                 if (field != null) {
                     val index = draft.customFields.indexOfFirst { it.id == field.id }

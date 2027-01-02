@@ -11,6 +11,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  ios:
+    uses: ./.github/workflows/ios.yml
   build:
     name: Build, unit tests and lint
     runs-on: ubuntu-24.04
@@ -26,7 +28,7 @@ jobs:
           python3 scripts/release.py validate
           python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Debug, tests and lint
-        run: ./gradlew assembleDebug testDebugUnitTest assembleDebugAndroidTest lintDebug --no-daemon --max-workers=1 --console=plain
+        run: ./gradlew assembleDebug testDebugUnitTest :shared:jvmTest assembleDebugAndroidTest lintDebug --no-daemon --max-workers=1 --console=plain
       - name: Unsigned release build
         run: ./gradlew assembleRelease bundleRelease --no-daemon --max-workers=1 --console=plain
       - name: Verify exported database schema is committed

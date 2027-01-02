@@ -13,7 +13,7 @@ object HiddenWatermarkCodec {
     const val FRAME_BYTES = 37
     private const val BITS = FRAME_BYTES * 8
     private const val SCALE = 36.0
-    private val basis = Array(4) { k -> DoubleArray(4) { n -> (if (k == 0) .5 else sqrt(.5)) * cos(Math.PI * (2 * n + 1) * k / 8) } }
+    private val basis = Array(4) { k -> DoubleArray(4) { n -> (if (k == 0) .5 else sqrt(.5)) * cos(kotlin.math.PI * (2 * n + 1) * k / 8) } }
 
     fun requireEmbeddingSize(width: Int, height: Int) {
         require(width > 0 && height > 0 && width / 8L * (height / 8L) >= BITS * 5) { "照片尺寸太小，无法可靠嵌入企业隐藏水印" }
@@ -111,7 +111,7 @@ object HiddenWatermarkCodec {
             if (bytes[0] != 0x4b.toByte() || bytes[1] != 0x57.toByte() || bytes[2] != 1.toByte()) return null
             val expected = ((bytes[35].toInt() and 255) shl 8) or (bytes[36].toInt() and 255)
             if (crc16(bytes, 35) != expected) return null
-            return bytes.sliceArray(3..34).joinToString("") { "%02x".format(it.toInt() and 255) }
+            return bytes.sliceArray(3..34).joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
         }
     }
 
