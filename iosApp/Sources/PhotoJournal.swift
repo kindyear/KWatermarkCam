@@ -326,6 +326,47 @@ struct Viewer: View {
     @State private var edit = false
     @State private var issue = ""
     @State private var system = false
+    private var thumbnails: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack {
+                    ForEach(items) { e in
+                        Button {
+                            current = e.id
+                        } label: {
+                            JournalThumbnail(entry: e).frame(width: 44, height: 52).clipShape(
+                                RoundedRectangle(cornerRadius: 7)
+                            ).overlay(
+                                RoundedRectangle(cornerRadius: 7).stroke(
+                                    e.id == current ? JournalStyle.accent(accent) : Color.clear,
+                                    lineWidth: 2))
+                        }.id(e.id)
+                    }
+                }.padding(5)
+            }.frame(height: 66).onChange(of: current, initial: true) { _, id in
+                if let id { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
+    }
+
+    private var viewerActions: some View {
+        HStack {
+            Button("分享", systemImage: "square.and.arrow.up", action: share)
+            Spacer()
+            if item.code == nil {
+                Button(action: { edit = true }) {
+                    Label("编辑", systemImage: "slider.horizontal.3")
+                }.disabled(full == nil)
+                Spacer()
+            }
+            if deletable {
+                Button("删除", systemImage: "trash", action: remove)
+                Spacer()
+            }
+            Button("系统查看", systemImage: "arrow.up.right.square") { system = true }.disabled(full == nil)
+        }.labelStyle(VerticalLabel()).padding()
+    }
+
     var body: some View {
         VStack {
             HStack {
@@ -351,39 +392,8 @@ struct Viewer: View {
                     if item.asset != nil { Button("重试") { retry += 1 } }
                 }
             }
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack {
-                        ForEach(items) { e in
-                            Button {
-                                current = e.id
-                            } label: {
-                                JournalThumbnail(entry: e).frame(width: 44, height: 52).clipShape(
-                                    RoundedRectangle(cornerRadius: 7)
-                                ).overlay(
-                                    RoundedRectangle(cornerRadius: 7).stroke(
-                                        e.id == current ? JournalStyle.accent(accent) : Color.clear,
-                                        lineWidth: 2))
-                            }.id(e.id)
-                        }
-                    }.padding(5)
-                }.frame(height: 66).onChange(of: current, initial: true) { _, id in
-                    if let id { proxy.scrollTo(id, anchor: .center) }
-                }
-            }
-            HStack {
-                Button("分享", systemImage: "square.and.arrow.up", action: share)
-                Spacer()
-                if item.code == nil {
-                    Button("编辑", systemImage: "slider.horizontal.3") { edit = true }.disabled(full == nil)
-                    Spacer()
-                }
-                if deletable {
-                    Button("删除", systemImage: "trash", action: remove)
-                    Spacer()
-                }
-                Button("系统查看", systemImage: "arrow.up.right.square") { system = true }.disabled(full == nil)
-            }.labelStyle(VerticalLabel()).padding()
+            thumbnails
+            viewerActions
         }.foregroundStyle(.white).background(Color.black.ignoresSafeArea()).toolbar(
             .hidden, for: .navigationBar
         )
