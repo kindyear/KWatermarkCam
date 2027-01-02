@@ -4,7 +4,8 @@
 
 - `CI`：main 推送、PR 与手动触发，生成 Debug APK 和检查报告，并检查 Release 可构建。
 - `Release`：版本标签推送或在标签上手动触发，先验证再签名、发布。`v0.*` 和含预发布标识的标签创建 Prerelease，其余创建正式 Release。
-- 环境为 Ubuntu 24.04 / Temurin JDK 21 / SDK Platform 37.0 / Build Tools 36.0.0。使用 Gradle Wrapper 与缓存，不安装模拟器。
+- Android 环境为 Ubuntu 24.04 / Temurin JDK 21 / SDK Platform 37.0 / Build Tools 36.0.0。使用 Gradle Wrapper 与缓存，不安装模拟器。
+- iOS 使用 macOS、Xcode 和 JDK 21，构建 arm64 真机 Release。脚本检查平台、版本、构建号与签名状态后生成未签名 IPA。安装前需自行签名，流水线不提交 App Store 或 TestFlight。
 - Debug/Lint 与 Release 构建分开运行，避免 Hilt 临时生成目录的并发读取问题。
 - 仓库没有真机 CI。Android instrumentation 测试 APK 在 CI 中仅编译，不执行；实际设备结果见 TESTING.md。
 
@@ -43,7 +44,7 @@ python3 scripts/release.py package --tag v0.1.0
 
 ## 发布新版本
 
-1. 修改 `gradle.properties` 中 `app.versionName`（如 `0.1.1`）和递增的 `app.versionCode`（如 `2`）。版本支持 `1.0.0-rc.1` 格式，不支持 build metadata。
+1. 修改 `gradle.properties` 中 `app.versionName`（如 `0.1.1`）和递增的 `app.versionCode`（如 `2`）。同时更新 Xcode 两套配置的 MARKETING_VERSION、CURRENT_PROJECT_VERSION 以及 EnterpriseProtocol.version，运行 `python3 scripts/release.py validate` 检查一致性。
 2. 更新功能、限制和测试记录，完成必要的真机回归。
 3. 提交并推送 main，确认 CI 完成且成功。
 4. 创建与版本完全一致的标签并推送：
@@ -53,7 +54,7 @@ git tag -a v0.1.1 -m 'KWatermarkCam 0.1.1'
 git push origin v0.1.1
 ```
 
-5. 查看 Release 工作流。成功后 Release 包含 APK、AAB、`SHA256SUMS` 和 `signing-certificate.txt`。
+5. 查看 Release 工作流。成功后 Release 包含已签名 APK 和 AAB、未签名 IPA、`SHA256SUMS` 和 `signing-certificate.txt`。
 6. 下载 APK 并检查签名与相册拍摄流程；商店上架需另行处理渠道政策和审核。
 
 若发布在创建 Release 前失败，可修复环境后在同一标签上手动重试。涉及源代码或工作流修复时应提交修复并发布新的版本标签。不要移动已经公开发布的标签、覆盖已经发布的附件或重用 versionCode。
