@@ -367,7 +367,32 @@ struct Viewer: View {
         }.labelStyle(VerticalLabel()).padding()
     }
 
-    var body: some View {
+    private var photoInformation: String {
+        let position = "第 \(index + 1) / \(items.count) 张"
+        var lines: [String] = [position, item.preset, item.text]
+        if item.code != nil { lines.append("企业原片不能编辑覆盖") }
+        return lines.joined(separator: "\n")
+    }
+
+    private func loadOriginal() async {
+        full = nil
+        original = nil
+        issue = ""
+        guard item.asset != nil else {
+            issue = "历史记录仅有预览，原图请在系统相册查看"
+            return
+        }
+        do {
+            let bytes = try await Album.data(item)
+            if !Task.isCancelled {
+                original = bytes
+                full = UIImage(data: bytes)
+                if full == nil { issue = "无法解码原片" }
+            }
+        } catch { if !Task.isCancelled { issue = error.localizedDescription } }
+    }
+
+    private var viewerContent: some View {
         VStack {
             HStack {
                 Button("返回", systemImage: "arrow.left") { current = nil }.labelStyle(.iconOnly)
@@ -397,29 +422,15 @@ struct Viewer: View {
         }.foregroundStyle(.white).background(Color.black.ignoresSafeArea()).toolbar(
             .hidden, for: .navigationBar
         )
-        .task(id: retry) {
-            full = nil
-            original = nil
-            issue = ""
-            guard item.asset != nil else {
-                issue = "历史记录仅有预览，原图请在系统相册查看"
-                return
-            }
-            do {
-                let bytes = try await Album.data(item)
-                if !Task.isCancelled {
-                    original = bytes
-                    full = UIImage(data: bytes)
-                    if full == nil { issue = "无法解码原片" }
-                }
-            } catch { if !Task.isCancelled { issue = error.localizedDescription } }
-        }
+    }
+
+    var body: some View {
+        viewerContent
+        .task(id: retry) { await loadOriginal() }
         .alert("照片信息", isPresented: $info) {
             Button("确定") {}
         } message: {
-            Text(
-                "第 \(index+1) / \(items.count) 张\n" + item.preset + "\n" + item.text
-                    + (item.code == nil ? "" : "\n企业原片不能编辑覆盖"))
+            Text(verbatim: photoInformation)
         }
         .fullScreenCover(isPresented: $edit) {
             if let full { PhotoEdit(original: full, item: item, done: reload) }
