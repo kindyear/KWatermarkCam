@@ -23,28 +23,22 @@ KWatermarkCam 是一款适用于 Android 和 iPhone 的水印相机。拍摄前�
 
 ## 界面预览
 
-### Android
-
 | 拍摄与实时预览 | 选择水印模板 | 编辑水印 |
 | :---: | :---: | :---: |
-| ![Android 拍摄画面](docs/assets/screenshots/camera-064a359a.png) | ![Android 模板库](docs/assets/screenshots/templates-6c063bb5.png) | ![Android 水印编辑页](docs/assets/screenshots/editor-ef5b41cb.png) |
-
-### iPhone
-
-| 拍摄与实时预览 | 照片记录 | 编辑照片 |
-| :---: | :---: | :---: |
-| ![iPhone 拍摄画面](docs/assets/ios/camera.jpg) | ![iPhone 照片记录](docs/assets/ios/gallery.jpg) | ![iPhone 照片编辑页](docs/assets/ios/photo-editor.jpg) |
+| ![取景画面、实时水印和快门](docs/assets/screenshots/camera-064a359a.png) | ![按场景选择水印样式](docs/assets/screenshots/templates-6c063bb5.png) | ![修改水印内容和字段显隐](docs/assets/screenshots/editor-ef5b41cb.png) |
+| **内容预设** | **照片记录** | **编辑照片** |
+| ![整理常用内容预设](docs/assets/ios/presets.jpg) | ![按日期浏览照片](docs/assets/ios/gallery.jpg) | ![裁剪照片并保存副本](docs/assets/ios/photo-editor.jpg) |
 
 <details>
-<summary>更多截图 · 内容预设、地点设置与企业服务</summary>
+<summary>更多截图 · 拍摄设置与企业服务</summary>
 
-| 内容预设 | 水印与位置 | 企业服务 |
+| 相机偏好 | 水印与位置 | 企业绑定 |
 | :---: | :---: | :---: |
-| ![Android 预设菜单](docs/assets/screenshots/presets-fc544502.png) | ![iPhone 地点设置](docs/assets/ios/location.jpg) | ![iPhone 企业绑定](docs/assets/ios/enterprise.jpg) |
+| ![选择默认镜头、画幅和闪光灯](docs/assets/ios/camera.jpg) | ![设置手动地点或自动定位](docs/assets/ios/location.jpg) | ![扫码绑定或通过企业账号登录](docs/assets/ios/enterprise.jpg) |
 
 </details>
 
-截图来自模拟器，画面、地点和项目信息均为示例。
+截图中的场景、地点和项目信息均为示例。
 
 ## 主要功能
 
@@ -79,6 +73,18 @@ KWatermarkCam 是一款适用于 Android 和 iPhone 的水印相机。拍摄前�
 
 个人照片不会自动上传至企业。企业照片按企业规则同步，删除手机相册中的副本不会删除云端记录。分享前请检查照片上可见的姓名、地点和项目信息。
 
+[文档中心](docs/README.md)
+
+## 许可证
+
+项目采用 [GNU GPL-3.0](LICENSE)。欢迎商业或非商业使用。分发应用或修改版时，需要按 GPL 提供对应源码并保留相同许可。单纯使用或私下修改不要求公开源码。第三方组件保留各自的许可。现有 Google 定位 SDK 的有限链接许可见 [附加许可](LICENSE-EXCEPTION)。详见 [许可说明](docs/LICENSING.md)。
+
 ---
 
-[文档中心](docs/README.md)
+<div align="center">
+
+由 **KINDYEAR** 维护，**ChatGPT + Codex** 协作开发。
+
+![由 ChatGPT + Codex 协作开发](docs/assets/chatgpt-codex.svg)
+
+</div>
